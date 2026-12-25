@@ -377,6 +377,57 @@
       backdrop-filter: blur(5px);
     }
 
+    /* Hộp đếm ngược đến đêm Giao Thừa */
+    .countdown-box {
+      width: min(92vw, 390px);
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(76, 4, 9, 0.86);
+      border: 1.5px solid rgba(242, 190, 66, 0.72);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(6px);
+      text-align: center;
+    }
+
+    .countdown-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--gold-light);
+      margin-bottom: 8px;
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .countdown-item {
+      padding: 8px 4px;
+      border-radius: 12px;
+      background: rgba(42, 2, 5, 0.86);
+      border: 1px solid rgba(242, 190, 66, 0.45);
+    }
+
+    .countdown-num {
+      font-size: 20px;
+      font-weight: 900;
+      color: #ffe98a;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .countdown-unit {
+      font-size: 10px;
+      font-weight: 700;
+      color: rgba(255, 243, 176, 0.8);
+      margin-top: 2px;
+      text-transform: uppercase;
+    }
+
     .primary-spin-btn {
       padding: 12px 28px;
       border-radius: 999px;
@@ -937,6 +988,29 @@
       </div>
 
       <div id="statusBanner" class="status-banner">Mỗi thiết bị tối đa 1 lượt quay (50.000đ – 200.000đ)</div>
+
+      <div id="countdownBox" class="countdown-box" style="display: none;">
+        <div class="countdown-label">⏳ Đếm ngược mở khóa đêm Giao Thừa (06/02/2027)</div>
+        <div class="countdown-grid">
+          <div class="countdown-item">
+            <div id="cdDays" class="countdown-num">00</div>
+            <div class="countdown-unit">Ngày</div>
+          </div>
+          <div class="countdown-item">
+            <div id="cdHours" class="countdown-num">00</div>
+            <div class="countdown-unit">Giờ</div>
+          </div>
+          <div class="countdown-item">
+            <div id="cdMinutes" class="countdown-num">00</div>
+            <div class="countdown-unit">Phút</div>
+          </div>
+          <div class="countdown-item">
+            <div id="cdSeconds" class="countdown-num">00</div>
+            <div class="countdown-unit">Giây</div>
+          </div>
+        </div>
+      </div>
+
       <button id="mainSpinBtn" class="primary-spin-btn" type="button">🎯 Quay Lì Xì Ngay</button>
     </main>
   </div>
@@ -1045,12 +1119,12 @@
   <script>
     (function () {
       const KEYS = {
-        HISTORY: 'lixi_tet_v5_history',
-        SOUND: 'lixi_tet_v5_sound',
-        SPUN: 'lixi_tet_v5_has_spun',
-        LAST: 'lixi_tet_v5_last_result',
-        FP: 'lixi_tet_v5_device_fp',
-        COOKIE: 'lixi_tet_v5_lock'
+        HISTORY: 'lixi_tet_v6_history',
+        SOUND: 'lixi_tet_v6_sound',
+        SPUN: 'lixi_tet_v6_has_spun',
+        LAST: 'lixi_tet_v6_last_result',
+        FP: 'lixi_tet_v6_device_fp',
+        COOKIE: 'lixi_tet_v6_lock'
       };
 
       // Tỉ lệ trúng thưởng an toàn (tổng 100%)
@@ -1156,7 +1230,7 @@
         try {
           const cookieVal = getLockCookie();
           const savedFp = localStorage.getItem(KEYS.FP);
-          const winLocked = typeof window.name === 'string' && window.name.indexOf('LIXI_LOCK:' + DEVICE_FP) !== -1;
+          const winLocked = typeof window.name === 'string' && window.name.indexOf('LIXI_LOCK_V6:' + DEVICE_FP) !== -1;
           return localStorage.getItem(KEYS.SPUN) === 'true'
             || sessionStorage.getItem(KEYS.SPUN) === 'true'
             || savedFp === DEVICE_FP
@@ -1174,8 +1248,8 @@
           localStorage.setItem(KEYS.FP, DEVICE_FP);
           localStorage.setItem(KEYS.LAST, JSON.stringify(record));
           setLockCookie(DEVICE_FP);
-          if (typeof window.name === 'string' && window.name.indexOf('LIXI_LOCK:') === -1) {
-            window.name = 'LIXI_LOCK:' + DEVICE_FP;
+          if (typeof window.name === 'string' && window.name.indexOf('LIXI_LOCK_V6:') === -1) {
+            window.name = 'LIXI_LOCK_V6:' + DEVICE_FP;
           }
         } catch (e) {}
       }
@@ -1247,6 +1321,41 @@
       const centerSpinBtn = document.getElementById('centerSpinBtn');
       const mainSpinBtn = document.getElementById('mainSpinBtn');
       const statusBanner = document.getElementById('statusBanner');
+      const countdownBox = document.getElementById('countdownBox');
+      const cdDays = document.getElementById('cdDays');
+      const cdHours = document.getElementById('cdHours');
+      const cdMinutes = document.getElementById('cdMinutes');
+      const cdSeconds = document.getElementById('cdSeconds');
+
+      // Mốc mở khóa: Đêm Giao Thừa Tết Đinh Mùi (00:00 ngày 06/02/2027, giờ Việt Nam +07:00)
+      const TARGET_TIME = new Date('2027-02-06T00:00:00+07:00').getTime();
+
+      function isCooldownActive() {
+        return Date.now() < TARGET_TIME;
+      }
+
+      function pad2(n) {
+        return String(Math.max(0, n)).padStart(2, '0');
+      }
+
+      function updateCountdown() {
+        const diff = TARGET_TIME - Date.now();
+        if (diff <= 0) {
+          if (countdownBox) countdownBox.style.display = 'none';
+          return false;
+        }
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((diff / (1000 * 60)) % 60);
+        const seconds = Math.floor((diff / 1000) % 60);
+
+        if (countdownBox) countdownBox.style.display = 'block';
+        if (cdDays) cdDays.textContent = pad2(days);
+        if (cdHours) cdHours.textContent = pad2(hours);
+        if (cdMinutes) cdMinutes.textContent = pad2(minutes);
+        if (cdSeconds) cdSeconds.textContent = pad2(seconds);
+        return true;
+      }
 
       const resultModal = document.getElementById('resultModal');
       const resultSub = document.getElementById('resultSub');
@@ -1364,6 +1473,7 @@
 
       function updateSpinLimitUI() {
         if (hasSpun()) {
+          if (countdownBox) countdownBox.style.display = 'none';
           centerSpinBtn.disabled = true;
           centerSpinBtn.textContent = 'ĐÃ QUAY';
           mainSpinBtn.disabled = true;
@@ -1376,7 +1486,16 @@
           } else {
             statusBanner.textContent = 'Thiết bị này đã sử dụng hết 1 lượt quay.';
           }
+        } else if (isCooldownActive()) {
+          updateCountdown();
+          centerSpinBtn.disabled = true;
+          centerSpinBtn.textContent = 'CHỜ TẾT';
+          mainSpinBtn.disabled = true;
+          mainSpinBtn.textContent = '🔒 Chưa đến giờ mở lì xì';
+          playerNameInput.disabled = true;
+          statusBanner.textContent = 'Vòng quay sẽ tự động mở khóa đúng 00:00 đêm Giao Thừa!';
         } else {
+          if (countdownBox) countdownBox.style.display = 'none';
           centerSpinBtn.disabled = false;
           centerSpinBtn.textContent = 'QUAY';
           mainSpinBtn.disabled = false;
@@ -1423,7 +1542,7 @@
       }
 
       function spin() {
-        if (spinning || hasSpun()) return;
+        if (spinning || hasSpun() || isCooldownActive()) return;
         const name = playerNameInput.value.trim();
         if (!name) {
           nameWarning.classList.add('show');
@@ -1718,6 +1837,16 @@
       updateSoundBtn();
       updateSpinLimitUI();
       drawWheel();
+
+      // Cập nhật đồng hồ đếm ngược mỗi giây
+      setInterval(() => {
+        if (!hasSpun()) {
+          const stillWaiting = updateCountdown();
+          if (!stillWaiting && mainSpinBtn.disabled) {
+            updateSpinLimitUI();
+          }
+        }
+      }, 1000);
     })();
   </script>
 </body>
